@@ -11,6 +11,7 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -18,5 +19,10 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<BankAccount>()
             .Property(a => a.Balance)
             .HasPrecision(18, 2);
+
+        // Логин пользователя уникален
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Login)
+            .IsUnique();
     }
 }
