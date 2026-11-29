@@ -1,4 +1,7 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var currentUser = Context.Session.GetString(SessionKeys.UserLogin);
+}
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="utf-8" />
@@ -32,7 +35,31 @@
                             <a class="nav-link" asp-page="/Accounts/Create">Добавить</a>
                         </li>
                     </ul>
-                    @* Меню пользователя (вход, личный кабинет, выход) добавляется в Шаге B8 *@
+                                        <ul class="navbar-nav ms-auto align-items-lg-center">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-page="/Profile">
+                                <i class="bi bi-person"></i> Личный кабинет
+                            </a>
+                        </li>
+                        @if (string.IsNullOrEmpty(currentUser))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-page="/Login">
+                                    <i class="bi bi-box-arrow-in-right"></i> Войти
+                                </a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <form method="post" asp-page="/Profile" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-light btn-sm ms-lg-2">
+                                        <i class="bi bi-box-arrow-right"></i> Выйти (@currentUser)
+                                    </button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
                 </div>
             </div>
         </nav>
