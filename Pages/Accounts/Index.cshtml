@@ -1,0 +1,81 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Счета";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold">Каталог счетов</h1>
+            <p class="text-muted mb-0">Список банковских счетов клиентов (PostgreSQL)</p>
+        </div>
+        <a asp-page="/Accounts/Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Добавить счёт
+        </a>
+    </div>
+
+    <form method="get" class="row g-2 mb-4">
+        <div class="col-12 col-md-8 col-lg-6">
+            <input type="text" name="Search" value="@Model.Search"
+                   class="form-control" placeholder="Владелец или номер счёта" />
+        </div>
+        <div class="col-auto d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Найти</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <a asp-page="./Index" class="btn btn-outline-secondary">Сбросить</a>
+            }
+        </div>
+    </form>
+
+    @if (!Model.Accounts.Any())
+    {
+        <div class="alert alert-info">Счетов не найдено.</div>
+    }
+
+    <div class="row g-4">
+        @foreach (var account in Model.Accounts)
+        {
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card card-hover h-100 shadow-sm rounded-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="badge bg-secondary">ID: @account.Id</span>
+                            @if (account.IsActive)
+                            {
+                                <span class="badge bg-success">Активен</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Закрыт</span>
+                            }
+                        </div>
+                        <h5 class="card-title">@account.AccountNumber</h5>
+                        <p class="text-muted mb-2">@account.OwnerName</p>
+                        @if (!string.IsNullOrWhiteSpace(account.Description))
+                        {
+                            <p class="small text-muted">@account.Description</p>
+                        }
+                        <p class="fs-4 fw-bold">@account.Balance.ToString("N2") BYN</p>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <a asp-page="/Accounts/Details" asp-route-id="@account.Id"
+                               class="btn btn-outline-primary">Подробнее</a>
+                            <a asp-page="/Accounts/Edit" asp-route-id="@account.Id"
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-pencil"></i> Изменить
+                            </a>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@account.Id"
+                                  onsubmit="return confirm('Удалить счёт @account.AccountNumber?');">
+                                <button type="submit" class="btn btn-outline-danger">
+                                    <i class="bi bi-trash"></i> Удалить
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

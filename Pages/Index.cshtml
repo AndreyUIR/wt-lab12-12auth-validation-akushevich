@@ -1,10 +1,20 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Главная";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="container py-5">
+    <div class="card shadow-sm rounded-4 border-0 text-center p-4 p-md-5">
+        <div class="card-body">
+            <h1 class="display-4 fw-bold">Банковская система</h1>
+            <p class="lead text-muted">
+                Razor Pages, PostgreSQL, авторизация и валидация
+            </p>
+            <div class="d-flex justify-content-center gap-2 mt-3">
+                <a asp-page="/Accounts/Index" class="btn btn-primary btn-lg">Перейти к счетам</a>
+                <a asp-page="/Login" class="btn btn-outline-primary btn-lg">Войти</a>
+            </div>
+        </div>
+    </div>
 </div>
