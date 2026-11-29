@@ -25,6 +25,16 @@ builder.Services.AddRazorPages()
         messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Недопустимое значение.");
         messages.SetNonPropertyValueMustBeANumberAccessor(() => "Значение должно быть числом.");
     });
+    // Session хранится в памяти сервера, поэтому нужен распределённый кэш в памяти
+builder.Services.AddDistributedMemoryCache();
+
+builder.Services.AddSession(options =>
+{
+    options.Cookie.Name = ".BankApp.Session";
+    options.Cookie.HttpOnly = true;       // cookie недоступна из JavaScript
+    options.Cookie.IsEssential = true;    // нужна для работы сайта
+    options.IdleTimeout = TimeSpan.FromMinutes(30); // 30 минут без запросов, и сессия сбрасывается
+});
 
 var app = builder.Build();
 
@@ -54,6 +64,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseSession();
 app.MapRazorPages();
 
 app.Run();
