@@ -53,4 +53,27 @@ public static class DbSeeder
 
         db.SaveChanges();
     }
+        public static void SeedUser(AppDbContext db, string? login, string? password)
+    {
+        // Демо-пользователь создаётся, только если оба значения заданы в окружении
+        if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))
+        {
+            return;
+        }
+
+        var normalizedLogin = login.Trim();
+
+        if (db.Users.Any(u => u.Login == normalizedLogin))
+        {
+            return;
+        }
+
+        db.Users.Add(new User
+        {
+            Login = normalizedLogin,
+            Password = password
+        });
+
+        db.SaveChanges();
+    }
 }

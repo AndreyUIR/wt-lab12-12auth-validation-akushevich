@@ -5,7 +5,7 @@ using wt_lab12_12auth_validation_akushevich.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var connectionString = BuildConnectionString(builder.Configuration);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
@@ -25,7 +25,8 @@ builder.Services.AddRazorPages()
         messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Недопустимое значение.");
         messages.SetNonPropertyValueMustBeANumberAccessor(() => "Значение должно быть числом.");
     });
-    // Session хранится в памяти сервера, поэтому нужен распределённый кэш в памяти
+
+// Session хранится в памяти сервера, поэтому нужен распределённый кэш в памяти
 builder.Services.AddDistributedMemoryCache();
 
 builder.Services.AddSession(options =>
@@ -38,12 +39,16 @@ builder.Services.AddSession(options =>
 
 var app = builder.Build();
 
-// Применяем все ещё не применённые миграции и добавляем начальные данные
+// Применяем миграции, добавляем начальные данные и (если задан) демо-пользователя
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
     DbSeeder.SeedAccounts(db);
+    DbSeeder.SeedUser(
+        db,
+        builder.Configuration["DEMO_USER_LOGIN"],
+        builder.Configuration["DEMO_USER_PASSWORD"]);
 }
 
 // Единая культура: числа вводятся с точкой (одинаково локально и на сервере)
@@ -67,4 +72,53 @@ app.UseRouting();
 app.UseSession();
 app.MapRazorPages();
 
-app.Run();
+var port = Environment.GetEnvironmentVariable("PORT");
+
+if (port != null)
+{
+    // Render: слушаем все интерфейсы на порту, который выдала платформа
+    app.Run($"http://0.0.0.0:{port}");
+}
+else
+{
+    // Локальный запуск и Docker без PORT: адреса из launchSettings / ASPNETCORE_URLS
+    app.Run();
+}
+
+static string BuildConnectionString(IConfiguration configuration)
+{
+    var databaseUrl = configuration["DATABASE_URL"];
+    string connection;
+
+    if (string.IsNullOrWhiteSpace(databaseUrl))
+    {
+        // Локальный запуск: строка из appsettings
+        connection = configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException(
+                "Не найдена строка подключения DefaultConnection и переменная DATABASE_URL.");
+    }
+    else
+    {
+        // Render: разбираем URL вида postgresql://user:password@host[:port]/database
+        var uri = new Uri(databaseUrl);
+        var userInfo = uri.UserInfo.Split(':', 2);
+        var dbPort = uri.Port > 0 ? uri.Port : 5432;
+
+        connection =
+            $"Host={uri.Host};" +
+            $"Port={dbPort};" +
+            $"Database={uri.AbsolutePath.TrimStart('/')};" +
+            $"Username={Uri.UnescapeDataString(userInfo[0])};" +
+            $"Password={Uri.UnescapeDataString(userInfo[1])};" +
+            "SSL Mode=Disable";
+    }
+
+    // Необязательно: отдельная схема в общей базе (см. Шаг C6, вариант Б)
+    var schema = configuration["DB_SCHEMA"];
+    if (!string.IsNullOrWhiteSpace(schema))
+    {
+        connection += $";Search Path={schema}";
+    }
+
+    return connection;
+}
